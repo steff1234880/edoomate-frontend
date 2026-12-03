@@ -866,6 +866,210 @@ export const courseService = {
   },
 
   /**
+   * Helper to normalize a lesson element from API response
+   * Ensures all required fields are present and correctly typed:
+   * element_type, element_id, title, description, order, original_order,
+   * thumbnail_image_url, thumbnail_url, is_completed, is_locked, is_unlocked.
+   */
+  normalizeLessonElement(rawEl, fallbackType = 'topic', fallbackIndex = 0) {
+    if (!rawEl || typeof rawEl !== 'object') return null
+
+    const elementType = (rawEl.element_type || fallbackType || 'topic').toLowerCase()
+    const elementId = rawEl.element_id !== undefined && rawEl.element_id !== null
+      ? rawEl.element_id
+      : rawEl.id !== undefined && rawEl.id !== null
+      ? rawEl.id
+      : fallbackIndex + 1
+
+    const order = typeof rawEl.order === 'number'
+      ? rawEl.order
+      : !isNaN(Number(rawEl.order)) && rawEl.order !== null && rawEl.order !== ''
+      ? Number(rawEl.order)
+      : fallbackIndex
+
+    const originalOrder = typeof rawEl.original_order === 'number'
+      ? rawEl.original_order
+      : !isNaN(Number(rawEl.original_order)) && rawEl.original_order !== null && rawEl.original_order !== ''
+      ? Number(rawEl.original_order)
+      : order
+
+    const isCompleted = Boolean(rawEl.is_completed)
+    const isLocked = Boolean(rawEl.is_locked)
+    const isUnlocked = rawEl.is_unlocked !== undefined
+      ? Boolean(rawEl.is_unlocked)
+      : !isLocked
+
+    const thumbUrl = rawEl.thumbnail_url || rawEl.thumbnail_image_url || null
+    const thumbImgUrl = rawEl.thumbnail_image_url || rawEl.thumbnail_url || null
+
+    return {
+      ...rawEl,
+      element_type: elementType,
+      element_id: elementId,
+      id: elementId,
+      title: rawEl.title || rawEl.name || '',
+      description: rawEl.description || null,
+      order,
+      original_order: originalOrder,
+      thumbnail_image_url: thumbImgUrl,
+      thumbnail_url: thumbUrl,
+      is_completed: isCompleted,
+      is_locked: isLocked,
+      is_unlocked: isUnlocked,
+    }
+  },
+
+  /**
+   * Merges all four element types (test, readable, video, topic) into one array,
+   * normalizes all fields, and sorts them ascending by `order`.
+   * Also ensures backward compatibility with array responses.
+   * @param {Object|Array} lessonLinkDetails - The raw lesson_link_details object or array
+   * @returns {Array} Flat list of elements sorted by `order` ascending
+   */
+  flattenAndSortLessonElements(lessonLinkDetails) {
+    if (!lessonLinkDetails) return []
+
+    // If already an array, normalize each item and sort
+    if (Array.isArray(lessonLinkDetails)) {
+      return lessonLinkDetails
+        .map((el, idx) => this.normalizeLessonElement(el, el.element_type, idx))
+        .filter(Boolean)
+        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+    }
+
+    // New structure: object with arrays test, readable, video, topic
+    const merged = []
+    const types = ['test', 'readable', 'video', 'topic']
+
+    types.forEach((t) => {
+      const arr = lessonLinkDetails[t]
+      if (Array.isArray(arr)) {
+        arr.forEach((el, idx) => {
+          const norm = this.normalizeLessonElement(el, t, idx)
+          if (norm) merged.push(norm)
+        })
+      }
+    })
+
+    // Sort by "order" in ascending order (Requirement 3 & 7)
+    merged.sort((a, b) => {
+      const orderA = typeof a.order === 'number' ? a.order : 0
+      const orderB = typeof b.order === 'number' ? b.order : 0
+      if (orderA !== orderB) return orderA - orderB
+      const origA = typeof a.original_order === 'number' ? a.original_order : 0
+      const origB = typeof b.original_order === 'number' ? b.original_order : 0
+      return origA - origB
+    })
+
+    return merged
+  },
+
+  /**
+   * Normalizes lesson API response data:
+   * Maps lesson basic details, lesson_link_details, lesson_details,
+   * merges all 4 element types (test, readable, video, topic) sorted by order ascending,
+   * and maps all lesson_details counts.
+   * @param {Object} rawData - Response data from GET /api/lesson/{id}
+   * @returns {Object} Normalized lesson data
+   */
+  normalizeLessonData(rawData) {
+    if (!rawData || typeof rawData !== 'object') return rawData
+
+    const rawLinks = rawData.lesson_link_details
+    const elements = this.flattenAndSortLessonElements(rawLinks)
+
+    // Separate grouped arrays for test, readable, video, topic (all normalized)
+    const testList = elements.filter((el) => el.element_type === 'test' || el.element_type === 'mcq' || el.element_type === 'quiz')
+    const readableList = elements.filter((el) => el.element_type === 'readable')
+    const videoList = elements.filter((el) => el.element_type === 'video')
+    const topicList = elements.filter((el) => el.element_type === 'topic')
+
+    const rawMeta = rawData.lesson_details || {}
+    const totalElements = typeof rawMeta.total_elements === 'number' ? rawMeta.total_elements : elements.length
+    const totalTests = typeof rawMeta.total_tests === 'number' ? rawMeta.total_tests : testList.length
+    const totalVideos = typeof rawMeta.total_videos === 'number' ? rawMeta.total_videos : videoList.length
+    const totalReadables = typeof rawMeta.total_readables === 'number' ? rawMeta.total_readables : readableList.length
+    const totalTopics = typeof rawMeta.total_topics === 'number' ? rawMeta.total_topics : topicList.length
+
+    const completedElements = typeof rawMeta.completed_elements === 'number'
+      ? rawMeta.completed_elements
+      : elements.filter((e) => e.is_completed).length
+
+    const unlockedElements = typeof rawMeta.unlocked_elements === 'number'
+      ? rawMeta.unlocked_elements
+      : elements.filter((e) => e.is_unlocked).length
+
+    const isCompleted = rawMeta.is_completed !== undefined
+      ? Boolean(rawMeta.is_completed)
+      : rawData.is_completed !== undefined
+      ? Boolean(rawData.is_completed)
+      : totalElements > 0 && completedElements >= totalElements
+
+    const isLocked = rawMeta.is_locked !== undefined
+      ? Boolean(rawMeta.is_locked)
+      : rawData.is_locked !== undefined
+      ? Boolean(rawData.is_locked)
+      : false
+
+    const isUnlocked = rawMeta.is_unlocked !== undefined
+      ? Boolean(rawMeta.is_unlocked)
+      : rawData.is_unlocked !== undefined
+      ? Boolean(rawData.is_unlocked)
+      : !isLocked
+
+    const normalizedLessonDetails = {
+      ...rawMeta,
+      total_elements: totalElements,
+      total_tests: totalTests,
+      total_videos: totalVideos,
+      total_readables: totalReadables,
+      total_topics: totalTopics,
+      completed_elements: completedElements,
+      unlocked_elements: unlockedElements,
+      is_completed: isCompleted,
+      is_locked: isLocked,
+      is_unlocked: isUnlocked,
+    }
+
+    // Normalize lesson_link_details object structure with normalized arrays
+    // Also attach array-like methods for backward compatibility
+    const normalizedLinkDetails = {
+      test: testList,
+      readable: readableList,
+      video: videoList,
+      topic: topicList,
+    }
+
+    // Attach Array iteration methods directly to lesson_link_details so any legacy code
+    // doing `(lesson.lesson_link_details || []).find(...)` or `.map(...)` seamlessly iterates over `elements`
+    Object.defineProperties(normalizedLinkDetails, {
+      length: { value: elements.length, writable: true, enumerable: false },
+      find: { value: (...args) => elements.find(...args), enumerable: false },
+      filter: { value: (...args) => elements.filter(...args), enumerable: false },
+      map: { value: (...args) => elements.map(...args), enumerable: false },
+      forEach: { value: (...args) => elements.forEach(...args), enumerable: false },
+      some: { value: (...args) => elements.some(...args), enumerable: false },
+      every: { value: (...args) => elements.every(...args), enumerable: false },
+      includes: { value: (...args) => elements.includes(...args), enumerable: false },
+      [Symbol.iterator]: { value: () => elements[Symbol.iterator](), enumerable: false },
+    })
+
+    return {
+      ...rawData,
+      elements, // Flat list sorted by order ascending (Requirement 3 & 7)
+      lesson_link_details: normalizedLinkDetails,
+      lesson_details: normalizedLessonDetails,
+      tests: testList,
+      readables: readableList,
+      videos: videoList,
+      topics: topicList,
+      is_completed: isCompleted,
+      is_locked: isLocked,
+      is_unlocked: isUnlocked,
+    }
+  },
+
+  /**
    * Fetch lesson details by ID (authenticated if token provided)
    * Endpoint: GET /api/lesson/{id}
    */
@@ -878,7 +1082,7 @@ export const courseService = {
         const response = await fetch(`${API_BASE_URL}/lesson/${cleanId}`, { method: 'GET', headers })
         if (!response.ok) return null
         const data = await response.json()
-        return data?.data || null
+        return this.normalizeLessonData(data?.data || null)
       } catch {
         return null
       }
@@ -2100,13 +2304,13 @@ export const courseService = {
             lessonDetail = await this.getLessonDetails(lessonId, token)
           }
 
-          const elements = lessonDetail?.lesson_link_details || []
-          const tests = elements.filter(
+          const elements = lessonDetail?.elements || this.flattenAndSortLessonElements(lessonDetail?.lesson_link_details)
+          const tests = lessonDetail?.tests || elements.filter(
             (el) => el.element_type === 'test' || el.element_type === 'mcq' || el.element_type === 'quiz'
           )
-          const topics = elements.filter((el) => el.element_type === 'topic')
-          const videos = elements.filter((el) => el.element_type === 'video')
-          const readables = elements.filter((el) => el.element_type === 'readable')
+          const topics = lessonDetail?.topics || elements.filter((el) => el.element_type === 'topic')
+          const videos = lessonDetail?.videos || elements.filter((el) => el.element_type === 'video')
+          const readables = lessonDetail?.readables || elements.filter((el) => el.element_type === 'readable')
 
           // If lesson has a linked video element, fetch its vimeo/media details
           let resolvedVideoUrl = null

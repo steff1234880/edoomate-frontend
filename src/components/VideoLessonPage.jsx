@@ -284,7 +284,7 @@ export default function VideoLessonPage() {
           try {
             fetchedLesson = await courseService.getLessonDetails(cleanLessonId, token)
             if (fetchedLesson) {
-              const links = fetchedLesson.lesson_link_details || []
+              const links = fetchedLesson.elements || courseService.flattenAndSortLessonElements(fetchedLesson.lesson_link_details)
               const videoElement = links.find((el) => el.element_type === 'video')
               if (videoElement?.element_id) {
                 const vidDetail = await courseService.getVideoDetails(videoElement.element_id, token)

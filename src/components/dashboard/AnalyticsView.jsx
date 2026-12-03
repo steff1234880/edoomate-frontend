@@ -389,8 +389,8 @@ export default function AnalyticsView({ onBack, onOpenLesson, onOpenCourse }) {
 
       // Merge tests from lessonDetails so that tests assigned to the lesson are visible even if unattempted
       const rawTests = Array.isArray(analyticsData?.tests) ? [...analyticsData.tests] : []
-      const detailElements = lessonDetails?.lesson_link_details || lessonDetails?.elements || []
-      const assignedTests = detailElements.filter((e) => e.element_type === 'test')
+      const detailElements = lessonDetails?.elements || courseService.flattenAndSortLessonElements(lessonDetails?.lesson_link_details)
+      const assignedTests = detailElements.filter((e) => e.element_type === 'test' || e.element_type === 'mcq' || e.element_type === 'quiz')
 
       assignedTests.forEach((at) => {
         const atId = at.element_id || at.id

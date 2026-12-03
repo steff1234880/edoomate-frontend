@@ -1147,7 +1147,7 @@ export default function CourseLearningView({
     if (!testId) return
 
     // Check backend lock status from lesson_link_details
-    const freshLinks = currentLessonDetail?.lesson_link_details || []
+    const freshLinks = currentLessonDetail?.elements || courseService.flattenAndSortLessonElements(currentLessonDetail?.lesson_link_details)
     const cleanTId = String(testId).replace(/^test-/, '')
     const matchedLink = freshLinks.find(
       (el) => String(el.element_id) === cleanTId && (el.element_type === 'test' || el.element_type === 'mcq')
@@ -1690,7 +1690,7 @@ export default function CourseLearningView({
         if (currentCleanLessonId) {
           try {
             const freshL = await courseService.getLessonDetails(currentCleanLessonId, token)
-            freshLinks = freshL?.lesson_link_details || []
+            freshLinks = freshL?.elements || courseService.flattenAndSortLessonElements(freshL?.lesson_link_details)
           } catch {}
         }
 
@@ -1816,7 +1816,7 @@ export default function CourseLearningView({
             console.warn('Could not refresh lesson details for topics:', lErr)
           }
         }
-        const freshLinks = freshLessonDetail?.lesson_link_details || []
+        const freshLinks = freshLessonDetail?.elements || courseService.flattenAndSortLessonElements(freshLessonDetail?.lesson_link_details)
 
         const topicPromises = topicLinks.map(async (t, idx) => {
           try {
@@ -3177,7 +3177,7 @@ export default function CourseLearningView({
                     {!isTakingTest && !isDedicatedTest && (
                       <div className="animate-fade-in">
                         {(() => {
-                          const freshLinks = currentLessonDetail?.lesson_link_details || []
+                          const freshLinks = currentLessonDetail?.elements || courseService.flattenAndSortLessonElements(currentLessonDetail?.lesson_link_details)
                           const testItems = (currentLesson?.tests || []).map((t) => {
                             const isActive = courseService.isMcqActive(t)
                             const cleanTId = String(t.element_id || t.id).replace(/^test-/, '')
@@ -4216,7 +4216,7 @@ export default function CourseLearningView({
                 {(activeTab === 'video' || activeTab === 'topics') && (
                   <div className="animate-fade-in d-flex flex-column gap-3">
                     {(() => {
-                      const freshLinks = currentLessonDetail?.lesson_link_details || []
+                      const freshLinks = currentLessonDetail?.elements || courseService.flattenAndSortLessonElements(currentLessonDetail?.lesson_link_details)
                       const videoItems = (currentLesson?.videos || []).map((v) => {
                         const cleanVId = String(v.element_id || v.id)
                         const matchedLink = freshLinks.find(
