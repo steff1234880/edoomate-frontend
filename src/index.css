@@ -6558,3 +6558,88 @@ html, body {
     font-size: 0.72rem !important;
   }
 }
+
+/* ==========================================================================
+   Desktop-Only UI/UX Polish (min-width: 992px)
+   Preserves mobile UI (<992px) and Avatar section completely untouched.
+   ========================================================================== */
+@media (min-width: 992px) {
+  .dashboard-main-content {
+    max-width: 1320px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
+
+  .search-screen-container {
+    max-width: 1280px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-top: 0.5rem;
+  }
+
+  .search-title {
+    font-size: 1.85rem;
+    letter-spacing: -0.025em;
+  }
+
+  .search-bar-section .position-relative {
+    max-width: 640px;
+  }
+
+  .search-input-field {
+    height: 48px;
+    font-size: 0.95rem !important;
+  }
+
+  .subject-display-card {
+    min-height: 175px;
+    padding: 2.5rem 1.25rem 2rem 1.25rem;
+    border-radius: 18px;
+  }
+
+  .subject-card-logo {
+    height: 36px;
+    max-width: 112px;
+  }
+
+  .subject-card-name {
+    font-size: 1.08rem;
+  }
+
+  .search-course-card {
+    border-radius: 18px;
+    padding: 1.15rem;
+  }
+
+  .search-course-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 26px -4px rgba(15, 23, 42, 0.08);
+  }
+
+  .lesson-material-card {
+    border-radius: 14px;
+    padding: 0.9rem 1.15rem;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  }
+
+  .lesson-material-card:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px -2px rgba(15, 23, 42, 0.06);
+  }
+
+  .dashboard-main-content table th,
+  .dashboard-main-content table td {
+    padding: 0.85rem 1rem;
+    vertical-align: middle;
+  }
+
+  .dashboard-main-content table tbody tr {
+    transition: background-color 0.15s ease;
+  }
+
+  .dashboard-main-content table tbody tr:hover {
+    background-color: #f8fafc;
+  }
+}

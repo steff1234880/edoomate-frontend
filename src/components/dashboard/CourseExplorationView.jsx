@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react'
 import { courseService } from '../../services/courseService'
 import { authService } from '../../services/authService'
-import edoomateLogo from '../../assets/edoomate-logo.png'
+import edoomateLogo from '../../assets/edoomate-logo.svg'
 
 // Fallback high-resolution thematic assets for standard subjects
 import mathThumb from '../../assets/dashboard/course-math-hd.jpg'
