@@ -878,7 +878,7 @@ export default function VideoLessonPage() {
                   />
                 </div>
               ) : videoData.vimeoId ? (
-                <div className="d-flex flex-column align-items-center justify-content-center text-center p-4 p-sm-5 text-white bg-dark rounded-4 h-100" style={{ minHeight: '360px' }}>
+                <div className="video-lesson-error-state d-flex flex-column align-items-center justify-content-center text-center p-4 p-sm-5 text-white bg-dark rounded-4 h-100" style={{ minHeight: '360px' }}>
                   <div className="fs-1 mb-2">⚠️</div>
                   <h5 className="fw-bold text-white mb-2">Vimeo Playback Stream Unavailable</h5>
                   <p className="text-white-50 small mb-3" style={{ maxWidth: '480px' }}>
@@ -973,7 +973,7 @@ export default function VideoLessonPage() {
                   </div>
                 </div>
               ) : (
-                <div className="d-flex flex-column align-items-center justify-content-center text-center p-5 text-white" style={{ minHeight: '360px' }}>
+                <div className="video-lesson-error-state d-flex flex-column align-items-center justify-content-center text-center p-4 p-sm-5 text-white" style={{ minHeight: '360px' }}>
                   <div className="fs-1 mb-2">🎬</div>
                   <h5 className="fw-bold text-white mb-2">Video Stream ID Not Found</h5>
                   <p className="text-white-50 small mb-3">No valid video or interactive topic lecture identifier is configured for this resource.</p>

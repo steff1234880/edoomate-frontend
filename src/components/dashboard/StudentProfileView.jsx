@@ -72,7 +72,7 @@ export default function StudentProfileView({
 
         <div className="card-body p-4 pt-0 position-relative">
           <div className="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4" style={{ marginTop: '-45px' }}>
-            <div className="d-flex align-items-end gap-3">
+            <div className="profile-identity-row d-flex align-items-end gap-3">
               <div
                 className="student-avatar-container position-relative cursor-pointer"
                 style={{ width: '84px', height: '84px', cursor: onOpenAvatarModal ? 'pointer' : 'default' }}
@@ -91,7 +91,7 @@ export default function StudentProfileView({
                   title="Online"
                 ></span>
               </div>
-              <div className="mb-2">
+              <div className="profile-identity-text mb-2">
                 <h3 className="fw-bold mb-0 text-dark fs-5">{studentName}</h3>
                 <span className="text-muted small">{studentEmail} • {studentGrade} {studentSchool}</span>
               </div>

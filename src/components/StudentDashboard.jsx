@@ -2046,11 +2046,20 @@ export default function StudentDashboard({ onLogout }) {
                             <polyline points="10 9 9 9 8 9" />
                           </svg>
                         </div>
-                        {activeCoursesList.length > 0 && (
-                          <span className="badge bg-light text-secondary border rounded-pill px-2.5 py-1 small fw-semibold" style={{ fontSize: '0.7rem' }}>
-                            {activeCoursesList.length} {activeCoursesList.length === 1 ? 'Course' : 'Courses'}
-                          </span>
-                        )}
+                        <div className="d-flex align-items-center gap-2">
+                          {activeCoursesList.length > 0 && (
+                            <span className="badge bg-light text-secondary border rounded-pill px-2.5 py-1 small fw-semibold" style={{ fontSize: '0.7rem' }}>
+                              {activeCoursesList.length} {activeCoursesList.length === 1 ? 'Course' : 'Courses'}
+                            </span>
+                          )}
+                          {/* 3D Graduation Cap Graphic (in the header row so it never covers the badge or buttons) */}
+                          <img
+                            src={illustrationCap3D}
+                            alt="3D Graduation Cap"
+                            className="active-courses-cap-img"
+                            style={{ pointerEvents: 'none', flexShrink: 0 }}
+                          />
+                        </div>
                       </div>
 
                       {/* Title */}
@@ -2144,20 +2153,6 @@ export default function StudentDashboard({ onLogout }) {
                       <span>View More</span>
                       <span>→</span>
                     </button>
-
-                    {/* 3D Graduation Cap Graphic */}
-                    <img
-                      src={illustrationCap3D}
-                      alt="3D Graduation Cap"
-                      style={{
-                        position: 'absolute',
-                        right: '12px',
-                        bottom: '10px',
-                        width: '98px',
-                        pointerEvents: 'none',
-                        zIndex: 1,
-                      }}
-                    />
                   </section>
                 </div>
               </div>

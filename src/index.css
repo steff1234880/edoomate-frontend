@@ -665,40 +665,59 @@ body {
     margin: 0;
   }
 
+  /* Mobile Google Sign-In: white pill, thin grey border, centered logo + label */
   .login-social-buttons .social-btn.google-btn {
+    flex: 1 1 auto;
     width: 100%;
-    height: 54px;
+    height: 52px;
+    min-height: 52px;
     background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    color: #1e293b;
-    font-size: 0.95rem;
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    border: 1px solid #dadce0;
+    border-radius: 9999px;
+    color: #1f1f1f;
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: 0.01em;
     gap: 12px;
-    padding: 0 16px;
-    display: inline-flex;
+    padding: 0 24px;
+    display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: none;
+    transform: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
   }
 
   .login-social-buttons .social-btn.google-btn:hover {
-    background: #f8fafc;
-    border-color: #cbd5e1;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+    background: #f8f9fa;
+    border-color: #d2d4d7;
+    box-shadow: none;
+    transform: none;
   }
 
   .login-social-buttons .social-btn.google-btn:active {
-    background: #f1f5f9;
-    transform: scale(0.99);
+    background: #f1f3f4;
+    transform: none;
+  }
+
+  .login-social-buttons .social-btn.google-btn:disabled {
+    cursor: default;
+    opacity: 0.7;
   }
 
   .login-social-buttons .social-btn.google-btn svg {
-    width: 22px;
-    height: 22px;
+    width: 20px;
+    height: 20px;
     flex-shrink: 0;
+    display: block;
+  }
+
+  .login-social-buttons .social-btn.google-btn span:not(.spinner-border) {
+    display: inline-flex;
+    align-items: center;
+    line-height: 1;
   }
 }
 
@@ -5295,10 +5314,15 @@ html, body {
   }
 
   .analytics-view > .d-flex.flex-wrap.align-items-center.justify-content-between > .d-flex.align-items-center.gap-3 {
-    flex-direction: column !important;
-    align-items: flex-start !important;
-    gap: 0.5rem !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 0.75rem !important;
     width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .analytics-view > .d-flex.flex-wrap.align-items-center.justify-content-between > .d-flex.align-items-center.gap-3 > div {
+    min-width: 0 !important;
   }
 
   .analytics-view > .d-flex.flex-wrap.align-items-center.justify-content-between > .d-flex.align-items-center.gap-2 {
@@ -5307,9 +5331,9 @@ html, body {
   }
 
   .analytics-view #btn-back-analytics {
-    align-self: flex-start !important;
+    align-self: center !important;
     font-size: 0.8rem !important;
-    padding: 0.35rem 0.85rem !important;
+    padding: 0 !important;
   }
 
   .analytics-view .breadcrumb-course-title,
@@ -6642,4 +6666,319 @@ html, body {
   .dashboard-main-content table tbody tr:hover {
     background-color: #f8fafc;
   }
+}
+
+/* =========================================================
+   HALF-STEP SPACING UTILITIES
+   Components use Bootstrap-style half steps (p-3.5, gap-1.5, px-2.5 ...)
+   that Bootstrap does not ship, so they silently rendered as 0.
+   The avatar lecture renderer is excluded so its UI stays unchanged.
+   :where() keeps specificity at 0 so Bootstrap responsive classes (p-xl-4) still win.
+   ========================================================= */
+:where(.p-0\.5:not(.avatar-lecture-renderer *)) { padding: 0.125rem !important; }
+:where(.p-1\.5:not(.avatar-lecture-renderer *)) { padding: 0.375rem !important; }
+:where(.p-2\.5:not(.avatar-lecture-renderer *)) { padding: 0.75rem !important; }
+:where(.p-3\.5:not(.avatar-lecture-renderer *)) { padding: 1.25rem !important; }
+:where(.px-0\.5:not(.avatar-lecture-renderer *)) { padding-left: 0.125rem !important; padding-right: 0.125rem !important; }
+:where(.px-1\.5:not(.avatar-lecture-renderer *)) { padding-left: 0.375rem !important; padding-right: 0.375rem !important; }
+:where(.px-2\.5:not(.avatar-lecture-renderer *)) { padding-left: 0.75rem !important; padding-right: 0.75rem !important; }
+:where(.px-3\.5:not(.avatar-lecture-renderer *)) { padding-left: 1.25rem !important; padding-right: 1.25rem !important; }
+:where(.py-0\.5:not(.avatar-lecture-renderer *)) { padding-top: 0.125rem !important; padding-bottom: 0.125rem !important; }
+:where(.py-1\.5:not(.avatar-lecture-renderer *)) { padding-top: 0.375rem !important; padding-bottom: 0.375rem !important; }
+:where(.py-2\.5:not(.avatar-lecture-renderer *)) { padding-top: 0.75rem !important; padding-bottom: 0.75rem !important; }
+:where(.py-3\.5:not(.avatar-lecture-renderer *)) { padding-top: 1.25rem !important; padding-bottom: 1.25rem !important; }
+:where(.pt-0\.5:not(.avatar-lecture-renderer *)) { padding-top: 0.125rem !important; }
+:where(.pt-1\.5:not(.avatar-lecture-renderer *)) { padding-top: 0.375rem !important; }
+:where(.pt-2\.5:not(.avatar-lecture-renderer *)) { padding-top: 0.75rem !important; }
+:where(.pt-3\.5:not(.avatar-lecture-renderer *)) { padding-top: 1.25rem !important; }
+:where(.pb-0\.5:not(.avatar-lecture-renderer *)) { padding-bottom: 0.125rem !important; }
+:where(.pb-1\.5:not(.avatar-lecture-renderer *)) { padding-bottom: 0.375rem !important; }
+:where(.pb-2\.5:not(.avatar-lecture-renderer *)) { padding-bottom: 0.75rem !important; }
+:where(.pb-3\.5:not(.avatar-lecture-renderer *)) { padding-bottom: 1.25rem !important; }
+:where(.ps-0\.5:not(.avatar-lecture-renderer *)) { padding-left: 0.125rem !important; }
+:where(.ps-1\.5:not(.avatar-lecture-renderer *)) { padding-left: 0.375rem !important; }
+:where(.ps-2\.5:not(.avatar-lecture-renderer *)) { padding-left: 0.75rem !important; }
+:where(.ps-3\.5:not(.avatar-lecture-renderer *)) { padding-left: 1.25rem !important; }
+:where(.pe-0\.5:not(.avatar-lecture-renderer *)) { padding-right: 0.125rem !important; }
+:where(.pe-1\.5:not(.avatar-lecture-renderer *)) { padding-right: 0.375rem !important; }
+:where(.pe-2\.5:not(.avatar-lecture-renderer *)) { padding-right: 0.75rem !important; }
+:where(.pe-3\.5:not(.avatar-lecture-renderer *)) { padding-right: 1.25rem !important; }
+:where(.m-0\.5:not(.avatar-lecture-renderer *)) { margin: 0.125rem !important; }
+:where(.m-1\.5:not(.avatar-lecture-renderer *)) { margin: 0.375rem !important; }
+:where(.m-2\.5:not(.avatar-lecture-renderer *)) { margin: 0.75rem !important; }
+:where(.m-3\.5:not(.avatar-lecture-renderer *)) { margin: 1.25rem !important; }
+:where(.mx-0\.5:not(.avatar-lecture-renderer *)) { margin-left: 0.125rem !important; margin-right: 0.125rem !important; }
+:where(.mx-1\.5:not(.avatar-lecture-renderer *)) { margin-left: 0.375rem !important; margin-right: 0.375rem !important; }
+:where(.mx-2\.5:not(.avatar-lecture-renderer *)) { margin-left: 0.75rem !important; margin-right: 0.75rem !important; }
+:where(.mx-3\.5:not(.avatar-lecture-renderer *)) { margin-left: 1.25rem !important; margin-right: 1.25rem !important; }
+:where(.my-0\.5:not(.avatar-lecture-renderer *)) { margin-top: 0.125rem !important; margin-bottom: 0.125rem !important; }
+:where(.my-1\.5:not(.avatar-lecture-renderer *)) { margin-top: 0.375rem !important; margin-bottom: 0.375rem !important; }
+:where(.my-2\.5:not(.avatar-lecture-renderer *)) { margin-top: 0.75rem !important; margin-bottom: 0.75rem !important; }
+:where(.my-3\.5:not(.avatar-lecture-renderer *)) { margin-top: 1.25rem !important; margin-bottom: 1.25rem !important; }
+:where(.mt-0\.5:not(.avatar-lecture-renderer *)) { margin-top: 0.125rem !important; }
+:where(.mt-1\.5:not(.avatar-lecture-renderer *)) { margin-top: 0.375rem !important; }
+:where(.mt-2\.5:not(.avatar-lecture-renderer *)) { margin-top: 0.75rem !important; }
+:where(.mt-3\.5:not(.avatar-lecture-renderer *)) { margin-top: 1.25rem !important; }
+:where(.mb-0\.5:not(.avatar-lecture-renderer *)) { margin-bottom: 0.125rem !important; }
+:where(.mb-1\.5:not(.avatar-lecture-renderer *)) { margin-bottom: 0.375rem !important; }
+:where(.mb-2\.5:not(.avatar-lecture-renderer *)) { margin-bottom: 0.75rem !important; }
+:where(.mb-3\.5:not(.avatar-lecture-renderer *)) { margin-bottom: 1.25rem !important; }
+:where(.ms-0\.5:not(.avatar-lecture-renderer *)) { margin-left: 0.125rem !important; }
+:where(.ms-1\.5:not(.avatar-lecture-renderer *)) { margin-left: 0.375rem !important; }
+:where(.ms-2\.5:not(.avatar-lecture-renderer *)) { margin-left: 0.75rem !important; }
+:where(.ms-3\.5:not(.avatar-lecture-renderer *)) { margin-left: 1.25rem !important; }
+:where(.me-0\.5:not(.avatar-lecture-renderer *)) { margin-right: 0.125rem !important; }
+:where(.me-1\.5:not(.avatar-lecture-renderer *)) { margin-right: 0.375rem !important; }
+:where(.me-2\.5:not(.avatar-lecture-renderer *)) { margin-right: 0.75rem !important; }
+:where(.me-3\.5:not(.avatar-lecture-renderer *)) { margin-right: 1.25rem !important; }
+:where(.gap-0\.5:not(.avatar-lecture-renderer *)) { gap: 0.125rem !important; }
+:where(.gap-1\.5:not(.avatar-lecture-renderer *)) { gap: 0.375rem !important; }
+:where(.gap-2\.5:not(.avatar-lecture-renderer *)) { gap: 0.75rem !important; }
+:where(.gap-3\.5:not(.avatar-lecture-renderer *)) { gap: 1.25rem !important; }
+@media (min-width: 768px) {
+  :where(.p-md-0\.5:not(.avatar-lecture-renderer *)) { padding: 0.125rem !important; }
+  :where(.p-md-1\.5:not(.avatar-lecture-renderer *)) { padding: 0.375rem !important; }
+  :where(.p-md-2\.5:not(.avatar-lecture-renderer *)) { padding: 0.75rem !important; }
+  :where(.p-md-3\.5:not(.avatar-lecture-renderer *)) { padding: 1.25rem !important; }
+  :where(.px-md-0\.5:not(.avatar-lecture-renderer *)) { padding-left: 0.125rem !important; padding-right: 0.125rem !important; }
+  :where(.px-md-1\.5:not(.avatar-lecture-renderer *)) { padding-left: 0.375rem !important; padding-right: 0.375rem !important; }
+  :where(.px-md-2\.5:not(.avatar-lecture-renderer *)) { padding-left: 0.75rem !important; padding-right: 0.75rem !important; }
+  :where(.px-md-3\.5:not(.avatar-lecture-renderer *)) { padding-left: 1.25rem !important; padding-right: 1.25rem !important; }
+  :where(.py-md-0\.5:not(.avatar-lecture-renderer *)) { padding-top: 0.125rem !important; padding-bottom: 0.125rem !important; }
+  :where(.py-md-1\.5:not(.avatar-lecture-renderer *)) { padding-top: 0.375rem !important; padding-bottom: 0.375rem !important; }
+  :where(.py-md-2\.5:not(.avatar-lecture-renderer *)) { padding-top: 0.75rem !important; padding-bottom: 0.75rem !important; }
+  :where(.py-md-3\.5:not(.avatar-lecture-renderer *)) { padding-top: 1.25rem !important; padding-bottom: 1.25rem !important; }
+  :where(.pt-md-0\.5:not(.avatar-lecture-renderer *)) { padding-top: 0.125rem !important; }
+  :where(.pt-md-1\.5:not(.avatar-lecture-renderer *)) { padding-top: 0.375rem !important; }
+  :where(.pt-md-2\.5:not(.avatar-lecture-renderer *)) { padding-top: 0.75rem !important; }
+  :where(.pt-md-3\.5:not(.avatar-lecture-renderer *)) { padding-top: 1.25rem !important; }
+  :where(.pb-md-0\.5:not(.avatar-lecture-renderer *)) { padding-bottom: 0.125rem !important; }
+  :where(.pb-md-1\.5:not(.avatar-lecture-renderer *)) { padding-bottom: 0.375rem !important; }
+  :where(.pb-md-2\.5:not(.avatar-lecture-renderer *)) { padding-bottom: 0.75rem !important; }
+  :where(.pb-md-3\.5:not(.avatar-lecture-renderer *)) { padding-bottom: 1.25rem !important; }
+  :where(.ps-md-0\.5:not(.avatar-lecture-renderer *)) { padding-left: 0.125rem !important; }
+  :where(.ps-md-1\.5:not(.avatar-lecture-renderer *)) { padding-left: 0.375rem !important; }
+  :where(.ps-md-2\.5:not(.avatar-lecture-renderer *)) { padding-left: 0.75rem !important; }
+  :where(.ps-md-3\.5:not(.avatar-lecture-renderer *)) { padding-left: 1.25rem !important; }
+  :where(.pe-md-0\.5:not(.avatar-lecture-renderer *)) { padding-right: 0.125rem !important; }
+  :where(.pe-md-1\.5:not(.avatar-lecture-renderer *)) { padding-right: 0.375rem !important; }
+  :where(.pe-md-2\.5:not(.avatar-lecture-renderer *)) { padding-right: 0.75rem !important; }
+  :where(.pe-md-3\.5:not(.avatar-lecture-renderer *)) { padding-right: 1.25rem !important; }
+  :where(.m-md-0\.5:not(.avatar-lecture-renderer *)) { margin: 0.125rem !important; }
+  :where(.m-md-1\.5:not(.avatar-lecture-renderer *)) { margin: 0.375rem !important; }
+  :where(.m-md-2\.5:not(.avatar-lecture-renderer *)) { margin: 0.75rem !important; }
+  :where(.m-md-3\.5:not(.avatar-lecture-renderer *)) { margin: 1.25rem !important; }
+  :where(.mx-md-0\.5:not(.avatar-lecture-renderer *)) { margin-left: 0.125rem !important; margin-right: 0.125rem !important; }
+  :where(.mx-md-1\.5:not(.avatar-lecture-renderer *)) { margin-left: 0.375rem !important; margin-right: 0.375rem !important; }
+  :where(.mx-md-2\.5:not(.avatar-lecture-renderer *)) { margin-left: 0.75rem !important; margin-right: 0.75rem !important; }
+  :where(.mx-md-3\.5:not(.avatar-lecture-renderer *)) { margin-left: 1.25rem !important; margin-right: 1.25rem !important; }
+  :where(.my-md-0\.5:not(.avatar-lecture-renderer *)) { margin-top: 0.125rem !important; margin-bottom: 0.125rem !important; }
+  :where(.my-md-1\.5:not(.avatar-lecture-renderer *)) { margin-top: 0.375rem !important; margin-bottom: 0.375rem !important; }
+  :where(.my-md-2\.5:not(.avatar-lecture-renderer *)) { margin-top: 0.75rem !important; margin-bottom: 0.75rem !important; }
+  :where(.my-md-3\.5:not(.avatar-lecture-renderer *)) { margin-top: 1.25rem !important; margin-bottom: 1.25rem !important; }
+  :where(.mt-md-0\.5:not(.avatar-lecture-renderer *)) { margin-top: 0.125rem !important; }
+  :where(.mt-md-1\.5:not(.avatar-lecture-renderer *)) { margin-top: 0.375rem !important; }
+  :where(.mt-md-2\.5:not(.avatar-lecture-renderer *)) { margin-top: 0.75rem !important; }
+  :where(.mt-md-3\.5:not(.avatar-lecture-renderer *)) { margin-top: 1.25rem !important; }
+  :where(.mb-md-0\.5:not(.avatar-lecture-renderer *)) { margin-bottom: 0.125rem !important; }
+  :where(.mb-md-1\.5:not(.avatar-lecture-renderer *)) { margin-bottom: 0.375rem !important; }
+  :where(.mb-md-2\.5:not(.avatar-lecture-renderer *)) { margin-bottom: 0.75rem !important; }
+  :where(.mb-md-3\.5:not(.avatar-lecture-renderer *)) { margin-bottom: 1.25rem !important; }
+  :where(.ms-md-0\.5:not(.avatar-lecture-renderer *)) { margin-left: 0.125rem !important; }
+  :where(.ms-md-1\.5:not(.avatar-lecture-renderer *)) { margin-left: 0.375rem !important; }
+  :where(.ms-md-2\.5:not(.avatar-lecture-renderer *)) { margin-left: 0.75rem !important; }
+  :where(.ms-md-3\.5:not(.avatar-lecture-renderer *)) { margin-left: 1.25rem !important; }
+  :where(.me-md-0\.5:not(.avatar-lecture-renderer *)) { margin-right: 0.125rem !important; }
+  :where(.me-md-1\.5:not(.avatar-lecture-renderer *)) { margin-right: 0.375rem !important; }
+  :where(.me-md-2\.5:not(.avatar-lecture-renderer *)) { margin-right: 0.75rem !important; }
+  :where(.me-md-3\.5:not(.avatar-lecture-renderer *)) { margin-right: 1.25rem !important; }
+  :where(.gap-md-0\.5:not(.avatar-lecture-renderer *)) { gap: 0.125rem !important; }
+  :where(.gap-md-1\.5:not(.avatar-lecture-renderer *)) { gap: 0.375rem !important; }
+  :where(.gap-md-2\.5:not(.avatar-lecture-renderer *)) { gap: 0.75rem !important; }
+  :where(.gap-md-3\.5:not(.avatar-lecture-renderer *)) { gap: 1.25rem !important; }
+}
+@media (min-width: 992px) {
+  :where(.p-lg-0\.5:not(.avatar-lecture-renderer *)) { padding: 0.125rem !important; }
+  :where(.p-lg-1\.5:not(.avatar-lecture-renderer *)) { padding: 0.375rem !important; }
+  :where(.p-lg-2\.5:not(.avatar-lecture-renderer *)) { padding: 0.75rem !important; }
+  :where(.p-lg-3\.5:not(.avatar-lecture-renderer *)) { padding: 1.25rem !important; }
+  :where(.px-lg-0\.5:not(.avatar-lecture-renderer *)) { padding-left: 0.125rem !important; padding-right: 0.125rem !important; }
+  :where(.px-lg-1\.5:not(.avatar-lecture-renderer *)) { padding-left: 0.375rem !important; padding-right: 0.375rem !important; }
+  :where(.px-lg-2\.5:not(.avatar-lecture-renderer *)) { padding-left: 0.75rem !important; padding-right: 0.75rem !important; }
+  :where(.px-lg-3\.5:not(.avatar-lecture-renderer *)) { padding-left: 1.25rem !important; padding-right: 1.25rem !important; }
+  :where(.py-lg-0\.5:not(.avatar-lecture-renderer *)) { padding-top: 0.125rem !important; padding-bottom: 0.125rem !important; }
+  :where(.py-lg-1\.5:not(.avatar-lecture-renderer *)) { padding-top: 0.375rem !important; padding-bottom: 0.375rem !important; }
+  :where(.py-lg-2\.5:not(.avatar-lecture-renderer *)) { padding-top: 0.75rem !important; padding-bottom: 0.75rem !important; }
+  :where(.py-lg-3\.5:not(.avatar-lecture-renderer *)) { padding-top: 1.25rem !important; padding-bottom: 1.25rem !important; }
+  :where(.pt-lg-0\.5:not(.avatar-lecture-renderer *)) { padding-top: 0.125rem !important; }
+  :where(.pt-lg-1\.5:not(.avatar-lecture-renderer *)) { padding-top: 0.375rem !important; }
+  :where(.pt-lg-2\.5:not(.avatar-lecture-renderer *)) { padding-top: 0.75rem !important; }
+  :where(.pt-lg-3\.5:not(.avatar-lecture-renderer *)) { padding-top: 1.25rem !important; }
+  :where(.pb-lg-0\.5:not(.avatar-lecture-renderer *)) { padding-bottom: 0.125rem !important; }
+  :where(.pb-lg-1\.5:not(.avatar-lecture-renderer *)) { padding-bottom: 0.375rem !important; }
+  :where(.pb-lg-2\.5:not(.avatar-lecture-renderer *)) { padding-bottom: 0.75rem !important; }
+  :where(.pb-lg-3\.5:not(.avatar-lecture-renderer *)) { padding-bottom: 1.25rem !important; }
+  :where(.ps-lg-0\.5:not(.avatar-lecture-renderer *)) { padding-left: 0.125rem !important; }
+  :where(.ps-lg-1\.5:not(.avatar-lecture-renderer *)) { padding-left: 0.375rem !important; }
+  :where(.ps-lg-2\.5:not(.avatar-lecture-renderer *)) { padding-left: 0.75rem !important; }
+  :where(.ps-lg-3\.5:not(.avatar-lecture-renderer *)) { padding-left: 1.25rem !important; }
+  :where(.pe-lg-0\.5:not(.avatar-lecture-renderer *)) { padding-right: 0.125rem !important; }
+  :where(.pe-lg-1\.5:not(.avatar-lecture-renderer *)) { padding-right: 0.375rem !important; }
+  :where(.pe-lg-2\.5:not(.avatar-lecture-renderer *)) { padding-right: 0.75rem !important; }
+  :where(.pe-lg-3\.5:not(.avatar-lecture-renderer *)) { padding-right: 1.25rem !important; }
+  :where(.m-lg-0\.5:not(.avatar-lecture-renderer *)) { margin: 0.125rem !important; }
+  :where(.m-lg-1\.5:not(.avatar-lecture-renderer *)) { margin: 0.375rem !important; }
+  :where(.m-lg-2\.5:not(.avatar-lecture-renderer *)) { margin: 0.75rem !important; }
+  :where(.m-lg-3\.5:not(.avatar-lecture-renderer *)) { margin: 1.25rem !important; }
+  :where(.mx-lg-0\.5:not(.avatar-lecture-renderer *)) { margin-left: 0.125rem !important; margin-right: 0.125rem !important; }
+  :where(.mx-lg-1\.5:not(.avatar-lecture-renderer *)) { margin-left: 0.375rem !important; margin-right: 0.375rem !important; }
+  :where(.mx-lg-2\.5:not(.avatar-lecture-renderer *)) { margin-left: 0.75rem !important; margin-right: 0.75rem !important; }
+  :where(.mx-lg-3\.5:not(.avatar-lecture-renderer *)) { margin-left: 1.25rem !important; margin-right: 1.25rem !important; }
+  :where(.my-lg-0\.5:not(.avatar-lecture-renderer *)) { margin-top: 0.125rem !important; margin-bottom: 0.125rem !important; }
+  :where(.my-lg-1\.5:not(.avatar-lecture-renderer *)) { margin-top: 0.375rem !important; margin-bottom: 0.375rem !important; }
+  :where(.my-lg-2\.5:not(.avatar-lecture-renderer *)) { margin-top: 0.75rem !important; margin-bottom: 0.75rem !important; }
+  :where(.my-lg-3\.5:not(.avatar-lecture-renderer *)) { margin-top: 1.25rem !important; margin-bottom: 1.25rem !important; }
+  :where(.mt-lg-0\.5:not(.avatar-lecture-renderer *)) { margin-top: 0.125rem !important; }
+  :where(.mt-lg-1\.5:not(.avatar-lecture-renderer *)) { margin-top: 0.375rem !important; }
+  :where(.mt-lg-2\.5:not(.avatar-lecture-renderer *)) { margin-top: 0.75rem !important; }
+  :where(.mt-lg-3\.5:not(.avatar-lecture-renderer *)) { margin-top: 1.25rem !important; }
+  :where(.mb-lg-0\.5:not(.avatar-lecture-renderer *)) { margin-bottom: 0.125rem !important; }
+  :where(.mb-lg-1\.5:not(.avatar-lecture-renderer *)) { margin-bottom: 0.375rem !important; }
+  :where(.mb-lg-2\.5:not(.avatar-lecture-renderer *)) { margin-bottom: 0.75rem !important; }
+  :where(.mb-lg-3\.5:not(.avatar-lecture-renderer *)) { margin-bottom: 1.25rem !important; }
+  :where(.ms-lg-0\.5:not(.avatar-lecture-renderer *)) { margin-left: 0.125rem !important; }
+  :where(.ms-lg-1\.5:not(.avatar-lecture-renderer *)) { margin-left: 0.375rem !important; }
+  :where(.ms-lg-2\.5:not(.avatar-lecture-renderer *)) { margin-left: 0.75rem !important; }
+  :where(.ms-lg-3\.5:not(.avatar-lecture-renderer *)) { margin-left: 1.25rem !important; }
+  :where(.me-lg-0\.5:not(.avatar-lecture-renderer *)) { margin-right: 0.125rem !important; }
+  :where(.me-lg-1\.5:not(.avatar-lecture-renderer *)) { margin-right: 0.375rem !important; }
+  :where(.me-lg-2\.5:not(.avatar-lecture-renderer *)) { margin-right: 0.75rem !important; }
+  :where(.me-lg-3\.5:not(.avatar-lecture-renderer *)) { margin-right: 1.25rem !important; }
+  :where(.gap-lg-0\.5:not(.avatar-lecture-renderer *)) { gap: 0.125rem !important; }
+  :where(.gap-lg-1\.5:not(.avatar-lecture-renderer *)) { gap: 0.375rem !important; }
+  :where(.gap-lg-2\.5:not(.avatar-lecture-renderer *)) { gap: 0.75rem !important; }
+  :where(.gap-lg-3\.5:not(.avatar-lecture-renderer *)) { gap: 1.25rem !important; }
+}
+
+/* =========================================================
+   RESPONSIVE POLISH FIXES
+   Targeted layout fixes found while auditing at 1440 / 768 / 375.
+   ========================================================= */
+
+/* Dashboard: "View More" outline button sat on top of the cap illustration
+   with a transparent fill, so the graphic showed through the label. */
+.active-courses-standalone-section #btn-view-more-active-courses {
+  background-color: #ffffff !important;
+}
+.active-courses-standalone-section #btn-view-more-active-courses:hover {
+  background-color: #eff6ff !important;
+}
+
+/* Dashboard: the cap illustration lives in the card's header row, next to
+   the "N Courses" badge, so it can't cover the badge or the View More button. */
+.active-courses-standalone-section img[alt="3D Graduation Cap"] {
+  position: static !important;
+  width: 52px !important;
+  height: auto !important;
+  opacity: 1 !important;
+  margin: -6px 0 !important;
+}
+@media (max-width: 767.98px) {
+  .active-courses-standalone-section img[alt="3D Graduation Cap"] {
+    width: 44px !important;
+  }
+}
+
+/* Dashboard (tablet and up): the banner text ran underneath the tutor
+   illustration on the right; keep it in the left half and left-aligned. */
+@media (min-width: 768px) {
+  .virtual-classroom-hero-banner {
+    align-items: flex-start !important;
+  }
+  .virtual-classroom-hero-banner .featured-banner-content {
+    max-width: min(420px, 56%) !important;
+  }
+}
+
+/* Profile header: the avatar reused the small header-avatar class, so on
+   phones its box shrank to 40px while the 84px photo spilled over the
+   buttons, and the name/email rode up onto the blue cover. */
+.student-profile-view .student-avatar-container {
+  width: 84px !important;
+  height: 84px !important;
+  min-width: 84px !important;
+  min-height: 84px !important;
+  flex-shrink: 0 !important;
+}
+.student-profile-view .profile-identity-row {
+  align-items: flex-start !important;
+  min-width: 0;
+}
+.student-profile-view .profile-identity-text {
+  padding-top: 50px;
+  margin-bottom: 0 !important;
+  min-width: 0;
+}
+.student-profile-view .profile-identity-text .text-muted {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 575.98px) {
+  .student-profile-view .profile-identity-row {
+    flex-direction: column;
+    gap: 0.75rem !important;
+    width: 100%;
+  }
+  .student-profile-view .profile-identity-text {
+    padding-top: 0;
+  }
+}
+
+/* Video lesson: error/fallback messages were clipped by the 16:9 player box
+   on phones. Let the box grow only while one of these messages is shown. */
+#video-lesson-player-container:has(.video-lesson-error-state) {
+  aspect-ratio: auto !important;
+  max-height: none !important;
+}
+@media (max-width: 575.98px) {
+  .video-lesson-error-state {
+    min-height: 260px !important;
+  }
+}
+
+/* Leaderboard phones: keep the refresh button beside the title instead of
+   on its own row, and line the subtitle up with the title text. */
+@media (max-width: 576px) {
+  .leaderboard-header-section:not(:has(.leaderboard-search-wrap)) {
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: flex-start !important;
+  }
+  .leaderboard-header-section > div:first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .leaderboard-header-section > div:first-child:has(.d-md-none) .leaderboard-subtitle {
+    padding-left: 44px;
+  }
+}
+
+/* Dashboard: the books / chart illustrations on the My Learnings and
+   Analytics cards floated over the bottom-right corner and covered the end
+   of the description text when a card was short. Keep them in the card's
+   normal flow, pinned bottom-right below the text, so they never overlap. */
+.dashboard-quick-actions .quick-action-card img[alt="3D Books"],
+.dashboard-quick-actions .quick-action-card img[alt="3D Chart"] {
+  position: static !important;
+  align-self: flex-end !important;
+  flex-shrink: 0 !important;
+  margin-top: 0.5rem !important;
+  margin-right: -4px !important;
+  margin-bottom: -4px !important;
+}
+
+/* `min-w-0` is used across the dashboard (29 places) to let flex children
+   shrink and truncate, but Bootstrap does not ship it, so long text pushed
+   cards wider than the screen (e.g. the Settings card subtitle on phones). */
+.min-w-0 {
+  min-width: 0 !important;
 }

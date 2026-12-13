@@ -2352,8 +2352,8 @@ export default function CourseLearningView({
     const isCourseExpired = accessCheck.isExpired || accessCheck.reason === 'Your course has expired.'
     const isCourseInactive = accessCheck.isInactive || accessCheck.reason === 'This course is currently inactive.'
     return (
-      <div className="course-learning-view p-4 animate-fade-in">
-        <div className="card border-0 rounded-4 shadow-sm p-5 text-center bg-white mx-auto" style={{ maxWidth: '600px' }}>
+      <div className="course-learning-view p-3 p-md-4 animate-fade-in">
+        <div className="card border-0 rounded-4 shadow-sm p-4 p-md-5 text-center bg-white mx-auto" style={{ maxWidth: '600px' }}>
           <div
             className={`rounded-circle ${isCourseExpired ? 'bg-danger bg-opacity-15 text-danger' : isCourseInactive ? 'bg-secondary bg-opacity-15 text-secondary' : 'bg-warning bg-opacity-15 text-warning'} d-inline-flex align-items-center justify-content-center mb-3 mx-auto`}
             style={{ width: '72px', height: '72px', fontSize: '2.2rem' }}
@@ -2374,7 +2374,7 @@ export default function CourseLearningView({
               ? 'This course has been deactivated or is currently not available. Please contact your instructor or administration.'
               : (accessCheck.reason || 'You do not have an active enrollment for this course. Please purchase the course or contact your institute to activate access.')}
           </p>
-          <div className="d-flex justify-content-center gap-2">
+          <div className="d-flex flex-column flex-sm-row justify-content-center gap-2">
             <button
               type="button"
               className="btn btn-outline-secondary rounded-pill px-4 btn-sm"
