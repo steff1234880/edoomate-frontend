@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { authService } from '../../services/authService'
-import { courseService } from '../../services/courseService'
+import { courseService, isLegacyProgressValue } from '../../services/courseService'
 import { notificationService } from '../../services/notificationService'
 
 export default function SettingsModal({ isOpen, onClose, onProfileUpdated, onLogout, onOpenProfileSetup }) {
@@ -127,6 +127,7 @@ export default function SettingsModal({ isOpen, onClose, onProfileUpdated, onLog
         setUserProfile(user)
 
         const details = user.details || user.student_details || {}
+        const whatsapp = details.whatsapp || user.whatsapp || ''
         let formattedDob = ''
         if (details.dob || user.dob) {
           const rawDob = String(details.dob || user.dob).trim()
@@ -145,7 +146,7 @@ export default function SettingsModal({ isOpen, onClose, onProfileUpdated, onLog
           dob: formattedDob,
           parent_name: details.parent_name || user.parent_name || '',
           parent_contact: details.parent_contact || user.parent_contact || '',
-          whatsapp: details.whatsapp || user.whatsapp || '',
+          whatsapp: isLegacyProgressValue(whatsapp) ? '' : whatsapp,
         })
       } catch (err) {
         if (!isMounted) return

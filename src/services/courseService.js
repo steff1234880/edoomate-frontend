@@ -7,6 +7,8 @@
  * - GET https://edoomate.myieltspartner.com/api/lesson/{id}
  */
 
+import { authService } from './authService'
+
 const API_BASE_URL = 'https://edoomate.myieltspartner.com/api'
 
 // ---------------------------------------------------------------------------
@@ -54,13 +56,14 @@ async function _cachedFetch(key, fetcher, ttl) {
   // Start a new request and store the Promise so concurrent callers share it
   const promise = fetcher().then(
     (data) => {
-      _cache.set(key, { data, ts: Date.now() })
+      // Skip if the cache was cleared meanwhile, so a response requested before
+      // (e.g.) a payment cannot overwrite the data fetched after it
+      if (_cache.get(key)?.promise === promise) _cache.set(key, { data, ts: Date.now() })
       return data
     },
     (err) => {
       // Remove placeholder on failure so the next call retries
-      const current = _cache.get(key)
-      if (current && current.promise) _cache.delete(key)
+      if (_cache.get(key)?.promise === promise) _cache.delete(key)
       throw err
     }
   )
@@ -78,6 +81,37 @@ function _clearAllCaches() {
 
 // Legacy dedicated map kept only for backwards-compat inside clearMyLearningCache
 const _myLearningCache = new Map()
+
+// ---------------------------------------------------------------------------
+// Learning progress storage (this browser only, separate for each student)
+// ---------------------------------------------------------------------------
+const _studentKey = (base) => {
+  const user = authService.getUser()
+  return `${base}:${user?.email || user?.id || user?.mobile || 'guest'}`
+}
+
+/**
+ * Read a per-student JSON value. Data saved before keys were per-student is
+ * moved to the first student who reads it.
+ */
+function _readStudentData(base) {
+  const key = _studentKey(base)
+  let raw = localStorage.getItem(key)
+  if (!raw) {
+    raw = localStorage.getItem(base)
+    if (!raw) return null
+    localStorage.setItem(key, raw)
+    localStorage.removeItem(base)
+  }
+  return JSON.parse(raw)
+}
+
+function _writeStudentData(base, value) {
+  localStorage.setItem(_studentKey(base), JSON.stringify(value))
+}
+
+/** True when a profile's `whatsapp` value is progress JSON from an older version, not a number */
+export const isLegacyProgressValue = (value) => typeof value === 'string' && value.trim().startsWith('{')
 
 export const courseService = {
   /**
@@ -481,10 +515,7 @@ export const courseService = {
    */
   getStoredClassroomSession() {
     try {
-      const raw = localStorage.getItem(this.CLASSROOM_STORAGE_KEY)
-      if (!raw) return null
-      const parsed = JSON.parse(raw)
-      return parsed
+      return _readStudentData(this.CLASSROOM_STORAGE_KEY)
     } catch {
       return null
     }
@@ -505,7 +536,7 @@ export const courseService = {
         lastActiveAt: new Date().toISOString(),
         timestamp: current.timestamp || new Date().toISOString(),
       }
-      localStorage.setItem(this.CLASSROOM_STORAGE_KEY, JSON.stringify(updated))
+      _writeStudentData(this.CLASSROOM_STORAGE_KEY, updated)
       // Dispatch custom event for real-time reactivity
       window.dispatchEvent(
         new CustomEvent('edoomate_classroom_session_updated', { detail: updated })
@@ -533,7 +564,7 @@ export const courseService = {
           ...leaveMetadata,
         },
       }
-      localStorage.setItem(this.CLASSROOM_STORAGE_KEY, JSON.stringify(updated))
+      _writeStudentData(this.CLASSROOM_STORAGE_KEY, updated)
       window.dispatchEvent(
         new CustomEvent('edoomate_classroom_session_updated', { detail: updated })
       )
@@ -548,7 +579,7 @@ export const courseService = {
    */
   clearStoredClassroomSession() {
     try {
-      localStorage.removeItem(this.CLASSROOM_STORAGE_KEY)
+      localStorage.removeItem(_studentKey(this.CLASSROOM_STORAGE_KEY))
       window.dispatchEvent(
         new CustomEvent('edoomate_classroom_session_updated', { detail: null })
       )
@@ -2435,82 +2466,25 @@ export const courseService = {
    */
   getStoredProgress(courseId) {
     try {
-      const key = `edoomate_progress_${courseId}`
-      const raw = localStorage.getItem(key)
-      if (!raw) return null
-      return JSON.parse(raw)
+      return _readStudentData(`edoomate_progress_${courseId}`)
     } catch {
       return null
     }
   },
 
   /**
-   * Save user's playback and learning session to backend API automatically.
-   * Persists to backend student profile so progress remains available across devices,
-   * page refreshes, and logout/re-login without relying primarily on localStorage.
-   * Endpoint: PUT /api/student/profile/update
-   */
-  async saveUserLearningSession(sessionData, token = null) {
-    if (!sessionData) return null
-    const authToken = token || (typeof window !== 'undefined' ? localStorage.getItem('edoomate_auth_token') : null)
-
-    const payload = {
-      courseId: sessionData.courseId || null,
-      unitId: sessionData.unitId || null,
-      lessonId: sessionData.lessonId || sessionData.lastLessonId || null,
-      topicId: sessionData.topicId || null,
-      avatarTopicId: sessionData.avatarTopicId || sessionData.avatar_topic_id || null,
-      avatarLink: sessionData.avatarLink || sessionData.avatar_link || null,
-      stepIndex: sessionData.stepIndex !== undefined ? sessionData.stepIndex : null,
-      isAvatarLecture: Boolean(sessionData.isAvatarLecture || sessionData.avatarTopicId || sessionData.avatar_topic_id || sessionData.avatarLink),
-      videoId: sessionData.videoId || null,
-      videoTimestamp: Number(sessionData.videoTimestamp || sessionData.timestamp || 0),
-      completedLessonIds: Array.isArray(sessionData.completedLessonIds) ? sessionData.completedLessonIds : [],
-      updatedAt: new Date().toISOString(),
-    }
-
-    // Always mirror to memory / storage for instant local retrieval
-    this.saveStoredClassroomSession(payload)
-    if (payload.courseId) {
-      try {
-        const key = `edoomate_progress_${payload.courseId}`
-        localStorage.setItem(key, JSON.stringify(payload))
-      } catch {}
-    }
-
-    if (!authToken) return payload
-
-    try {
-      const response = await fetch(`${API_BASE_URL}/student/profile/update`, {
-        method: 'PUT',
-        headers: {
-          'Authorization': `Bearer ${authToken}`,
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: JSON.stringify({
-          whatsapp: JSON.stringify(payload),
-        }),
-      })
-
-      const data = await response.json().catch(() => null)
-      return data?.data || payload
-    } catch (err) {
-      console.warn('saveUserLearningSession backend sync failed:', err.message)
-      return payload
-    }
-  },
-
-  /**
-   * Fetch user's saved learning session and last playback position from backend API.
-   * Endpoint: GET /api/user
+   * Get the student's last learning session.
+   *
+   * Progress is stored in this browser only: the backend has no field for it.
+   * Older versions saved it as JSON in the profile's `whatsapp` field, so any
+   * such copy is imported once per student and browser. Never write it back.
    */
   async getUserLearningSession(token = null) {
-    const authToken = token || (typeof window !== 'undefined' ? localStorage.getItem('edoomate_auth_token') : null)
-    let backendSession = null
+    const authToken = token || authService.getToken()
+    const importedKey = _studentKey('edoomate_legacy_progress_imported')
 
-    if (authToken) {
-      try {
+    try {
+      if (authToken && !localStorage.getItem(importedKey)) {
         const response = await fetch(`${API_BASE_URL}/user`, {
           method: 'GET',
           headers: {
@@ -2518,45 +2492,60 @@ export const courseService = {
             'Accept': 'application/json',
           },
         })
-
-        if (response.ok) {
-          const body = await response.json().catch(() => null)
-          const rawWhatsapp = body?.data?.details?.whatsapp || body?.data?.student_details?.whatsapp
-          if (rawWhatsapp && typeof rawWhatsapp === 'string' && rawWhatsapp.startsWith('{')) {
-            try {
-              const parsed = JSON.parse(rawWhatsapp)
-              if (parsed && typeof parsed === 'object') {
-                backendSession = parsed
-                // Sync to local memory / storage cache
-                this.saveStoredClassroomSession(parsed)
-                if (parsed.courseId) {
-                  try {
-                    localStorage.setItem(`edoomate_progress_${parsed.courseId}`, JSON.stringify(parsed))
-                  } catch {}
-                }
-              }
-            } catch {}
-          }
+        const body = response.ok ? await response.json() : null
+        // Skip if another call finished the import, or the student changed, meanwhile
+        if (
+          body?.data &&
+          !localStorage.getItem(importedKey) &&
+          importedKey === _studentKey('edoomate_legacy_progress_imported')
+        ) {
+          this._importLegacyProgress(body.data.details?.whatsapp || body.data.student_details?.whatsapp)
+          localStorage.setItem(importedKey, '1')
         }
-      } catch (err) {
-        console.warn('getUserLearningSession failed to fetch from backend:', err.message)
+      }
+    } catch (err) {
+      console.warn('Could not import saved progress from backend:', err.message)
+    }
+
+    return this.getStoredClassroomSession()
+  },
+
+  /** Merge progress JSON from the old `whatsapp` field into local storage */
+  _importLegacyProgress(rawWhatsapp) {
+    if (!isLegacyProgressValue(rawWhatsapp)) return
+    let legacy
+    try {
+      legacy = JSON.parse(rawWhatsapp)
+    } catch {
+      return
+    }
+
+    const isNewer = (local) => !local?.updatedAt || (legacy.updatedAt || '') > local.updatedAt
+
+    if (legacy.courseId) {
+      const local = this.getStoredProgress(legacy.courseId)
+      const merged = {
+        ...(isNewer(local) ? { ...local, ...legacy, lastLessonId: legacy.lessonId } : local),
+        completedLessonIds: [
+          ...new Set([...(local?.completedLessonIds || []), ...(legacy.completedLessonIds || [])]),
+        ],
+      }
+      _writeStudentData(`edoomate_progress_${legacy.courseId}`, merged)
+
+      const session = this.getStoredClassroomSession()
+      if (isNewer(session)) {
+        this.saveStoredClassroomSession({ ...legacy, completedLessonIds: merged.completedLessonIds })
+      } else if (String(session.courseId) === String(legacy.courseId)) {
+        this.saveStoredClassroomSession({ completedLessonIds: merged.completedLessonIds })
       }
     }
-
-    // Fallback to local session if backend session could not be retrieved
-    if (!backendSession) {
-      backendSession = this.getStoredClassroomSession()
-    }
-
-    return backendSession
   },
 
   /**
    * Save course progress locally and track resume details
    */
-  saveStoredProgress(courseId, { completedLessonIds, lastLessonId, unitId, topicId, videoTimestamp, videoId, avatarTopicId, avatarLink, stepIndex, isAvatarLecture }, token = null) {
+  saveStoredProgress(courseId, { completedLessonIds, lastLessonId, unitId, topicId, videoTimestamp, videoId, avatarTopicId, avatarLink, stepIndex, isAvatarLecture }) {
     try {
-      const key = `edoomate_progress_${courseId}`
       const existing = this.getStoredProgress(courseId) || {}
       const data = {
         ...existing,
@@ -2573,7 +2562,7 @@ export const courseService = {
         videoId: videoId !== undefined ? videoId : existing.videoId || null,
         updatedAt: new Date().toISOString(),
       }
-      localStorage.setItem(key, JSON.stringify(data))
+      _writeStudentData(`edoomate_progress_${courseId}`, data)
 
       // Also update classroom resume state
       this.saveStoredClassroomSession({
@@ -2588,10 +2577,8 @@ export const courseService = {
         videoTimestamp: data.videoTimestamp,
         videoId: data.videoId,
         completedLessonIds: data.completedLessonIds,
+        updatedAt: data.updatedAt,
       })
-
-      // Sync automatically to backend
-      this.saveUserLearningSession(data, token).catch(() => {})
 
       return true
     } catch {
@@ -3044,6 +3031,26 @@ export const courseService = {
   },
 
   /**
+   * Remember which course a Stripe session pays for, so the return page verifies
+   * that course whatever URL Stripe sends the student back to
+   */
+  saveCheckoutCourseId(sessionId, courseId) {
+    if (!sessionId) return
+    try {
+      sessionStorage.setItem(`edoomate_stripe_course_${sessionId}`, String(courseId))
+    } catch {}
+  },
+
+  getCheckoutCourseId(sessionId) {
+    if (!sessionId) return null
+    try {
+      return sessionStorage.getItem(`edoomate_stripe_course_${sessionId}`)
+    } catch {
+      return null
+    }
+  },
+
+  /**
    * Confirm Stripe payment with backend API
    * Endpoint: POST /api/payment/stripe/confirm
    * Request Body: { session_id: "<actual_stripe_session_id>" }
@@ -3109,6 +3116,19 @@ export const courseService = {
           message: err.message || 'Payment confirmation failed with server.',
           raw: err,
         }
+      }
+    }
+
+    // Returning from Stripe without knowing which course was bought: there is no
+    // enrollment to look up, so rely on the backend's own confirmation
+    if (confirmResult && !Number(String(courseId ?? '').replace(/^api-/, ''))) {
+      const isConfirmed = confirmResult.success === true
+      return {
+        isVerified: isConfirmed,
+        hasAccess: isConfirmed,
+        status: isConfirmed ? 'success' : 'pending',
+        message: confirmResult.message || '',
+        confirmResult,
       }
     }
 

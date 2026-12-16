@@ -497,7 +497,7 @@ export default function VideoLessonPage() {
             topicId: topicId || null,
             lastLessonId: lessonId || null,
             videoTimestamp: Math.floor(data.seconds),
-          }, authService.getToken())
+          })
         }
       })
 
@@ -524,7 +524,7 @@ export default function VideoLessonPage() {
             topicId: topicId || null,
             lastLessonId: lessonId || null,
             videoTimestamp: 0,
-          }, token)
+          })
         }
       })
 
@@ -841,7 +841,7 @@ export default function VideoLessonPage() {
                           topicId: topicId || null,
                           lastLessonId: lessonId || null,
                           videoTimestamp: Math.floor(sec),
-                        }, authService.getToken())
+                        })
                       }
                     }}
                     onLoadedMetadata={(e) => {
@@ -872,7 +872,7 @@ export default function VideoLessonPage() {
                           topicId: topicId || null,
                           lastLessonId: lessonId || null,
                           videoTimestamp: 0,
-                        }, token)
+                        })
                       }
                     }}
                   />
@@ -921,7 +921,7 @@ export default function VideoLessonPage() {
                         avatarTopicId: videoData.rawDetail?.avatar_topic_id || (videoData.avatarLink && videoData.avatarLink.split('/player/')[1]) || null,
                         avatarLink: videoData.avatarLink || null,
                         isAvatarLecture: true,
-                      }, token)
+                      })
                     }
                   }}
                   onComplete={async () => {
@@ -948,7 +948,7 @@ export default function VideoLessonPage() {
                         avatarTopicId: videoData.rawDetail?.avatar_topic_id || null,
                         avatarLink: videoData.avatarLink || null,
                         isAvatarLecture: true,
-                      }, token)
+                      })
                     }
                   }}
                 />

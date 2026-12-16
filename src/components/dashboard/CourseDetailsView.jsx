@@ -59,9 +59,17 @@ export default function CourseDetailsView({
 
   const currentUser = authService.getUser() || {}
 
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
   const verifyingSessionRef = useRef(null)
+  const returnedSessionRef = useRef(null) // Stripe session being verified, kept for retries after the URL is cleaned
+  const isMountedRef = useRef(false)
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+    }
+  }, [])
   const courseId = course?.id || course?.course_id || searchParams.get('courseId')
 
 
@@ -267,21 +275,18 @@ export default function CourseDetailsView({
   const isExpired = accessState.isExpired
   const hasAccess = !isExpired && (isFree || accessState.hasAccess)
 
-  // Clean URL query parameters helper to avoid lingering or duplicate session triggers
+  // Course a Stripe session pays for: the one recorded at checkout, else the one in the URL, else the one on screen
+  const getPaymentCourseId = (sessionId) =>
+    courseService.getCheckoutCourseId(sessionId) || searchParams.get('courseId') || courseId
+
+  // Remove Stripe parameters through the router, so the return handler below does not run again
   const cleanUrlParams = () => {
-    try {
-      const url = new URL(window.location.href)
-      let changed = false
-      ;['session_id', 'stripe_session_id', 'payment_status', 'status'].forEach((param) => {
-        if (url.searchParams.has(param)) {
-          url.searchParams.delete(param)
-          changed = true
-        }
-      })
-      if (changed) {
-        window.history.replaceState({}, document.title, url.pathname + (url.search ? url.search : '') + url.hash)
-      }
-    } catch {}
+    if (!isMountedRef.current) return
+    const next = new URLSearchParams(window.location.search)
+    const paidCourseId = courseService.getCheckoutCourseId(next.get('session_id') || next.get('stripe_session_id'))
+    if (paidCourseId) next.set('courseId', paidCourseId)
+    ;['session_id', 'stripe_session_id', 'payment_status', 'status'].forEach((param) => next.delete(param))
+    setSearchParams(next, { replace: true })
   }
 
   // Guard against back-navigation showing open checkout modal when course already owned/active
@@ -316,7 +321,6 @@ export default function CourseDetailsView({
 
       // Prevent duplicate verification if already confirmed
       if (isAlreadyConfirmed) {
-        cleanUrlParams()
         courseService.clearMyLearningCache()
         if (onPaymentSuccess) {
           onPaymentSuccess(courseData)
@@ -329,6 +333,7 @@ export default function CourseDetailsView({
       // In-flight guard to prevent duplicate concurrent confirmation API calls
       if (verifyingSessionRef.current === sessionId) return
       verifyingSessionRef.current = sessionId
+      returnedSessionRef.current = sessionId
 
       const token = authService.getToken()
       if (!token) {
@@ -340,18 +345,22 @@ export default function CourseDetailsView({
       setCheckoutFlowView('verifying')
 
       courseService
-        .verifyPaymentStatus(courseId, token, sessionId)
+        .verifyPaymentStatus(getPaymentCourseId(sessionId), token, sessionId)
         .then((result) => {
-          setIsProcessingPayment(false)
-          verifyingSessionRef.current = null
-
-          if (result.isVerified || result.hasAccess) {
+          const isVerified = result.isVerified || result.hasAccess
+          if (isVerified) {
             // Mark session as confirmed in sessionStorage
             sessionStorage.setItem(sessionKey, 'confirmed')
             // Invalidate caches so newly purchased course is immediately available in My Learning
             courseService.clearMyLearningCache()
-            cleanUrlParams()
+          }
+          // The student left this page while verification was running: don't pull them back
+          if (!isMountedRef.current) return
 
+          setIsProcessingPayment(false)
+          verifyingSessionRef.current = null
+
+          if (isVerified) {
             setPaymentStatus('success')
             setCheckoutFlowView('none')
             setAccessState({
@@ -437,6 +446,7 @@ export default function CourseDetailsView({
       )
 
       setPaymentSession(session)
+      courseService.saveCheckoutCourseId(session?.stripe_session_id, cleanCourseId)
       setIsProcessingPayment(false)
 
       const redirectUrl = session?.redirect_url || session?.checkout_url
@@ -474,10 +484,10 @@ export default function CourseDetailsView({
     setCheckoutFlowView('verifying')
 
     const token = authService.getToken()
-    const sessionId = searchParams.get('session_id') || searchParams.get('stripe_session_id') || paymentSession?.stripe_session_id || paymentSession?.session_id
+    const sessionId = searchParams.get('session_id') || searchParams.get('stripe_session_id') || returnedSessionRef.current || paymentSession?.stripe_session_id || paymentSession?.session_id
 
     try {
-      const result = await courseService.verifyPaymentStatus(courseId, token, sessionId)
+      const result = await courseService.verifyPaymentStatus(getPaymentCourseId(sessionId), token, sessionId)
       setIsProcessingPayment(false)
 
       if (result.isVerified || result.hasAccess) {
@@ -485,7 +495,6 @@ export default function CourseDetailsView({
           sessionStorage.setItem(`edoomate_stripe_${sessionId}`, 'confirmed')
         }
         courseService.clearMyLearningCache()
-        cleanUrlParams()
         setPaymentStatus('success')
         setCheckoutFlowView('none')
         setAccessState({

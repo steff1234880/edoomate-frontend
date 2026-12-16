@@ -1954,9 +1954,8 @@ export default function CourseLearningView({
     }
   }, [searchParams])
 
-  // Save progress changes locally and to backend automatically
+  // Save progress changes in this browser
   const persistProgress = (newCompletedIds, lastId = activeLessonId, extra = {}) => {
-    const token = authService.getToken()
     const lastLesson = allLessons.find((l) => l.id === lastId) || currentLesson
     courseService.saveStoredProgress(courseId, {
       completedLessonIds: newCompletedIds,
@@ -1965,7 +1964,7 @@ export default function CourseLearningView({
       topicId: extra.topicId || searchParams.get('topicId') || null,
       videoTimestamp: extra.videoTimestamp !== undefined ? extra.videoTimestamp : (videoRef.current?.currentTime || currentTime || 0),
       videoId: extra.videoId || activeVideoData?.id || null,
-    }, token)
+    })
   }
 
   // Periodic video playback position persistence (every 3 seconds) and on pause/exit

@@ -56,6 +56,7 @@ export default function StudentDashboard({ onLogout }) {
     : activeView
   const [selectedCourse, setSelectedCourse] = useState(null)
   const [isLoadingCourseData, setIsLoadingCourseData] = useState(false)
+  const [myCoursesVersion, setMyCoursesVersion] = useState(0) // bump to reload My Courses
 
   // Interactive Modals & Panels
   const [isClassroomOpen, setIsClassroomOpen] = useState(false)
@@ -736,6 +737,11 @@ export default function StudentDashboard({ onLogout }) {
     }
   }, [location.pathname, location.search])
 
+  // Course to show on /course-details before selectedCourse has loaded (refresh or return from Stripe)
+  const detailsCourseId =
+    searchParams.get('courseId') ||
+    courseService.getCheckoutCourseId(searchParams.get('session_id') || searchParams.get('stripe_session_id'))
+
   // Top-level Stripe payment return handler (when landing directly on /courses or /dashboard)
   useEffect(() => {
     const sessionId = searchParams.get('session_id') || searchParams.get('stripe_session_id')
@@ -772,6 +778,7 @@ export default function StudentDashboard({ onLogout }) {
         sessionStorage.setItem(sessionKey, 'confirmed')
         courseService.clearMyLearningCache()
         fetchPurchasedCourse()
+        setMyCoursesVersion((v) => v + 1)
         cleanSessionParams()
         triggerToast('🎉 Payment confirmed! Your course is now active in My Learning.')
         if (activeView !== 'courses') {
@@ -780,7 +787,8 @@ export default function StudentDashboard({ onLogout }) {
       })
       .catch((err) => {
         console.warn('Dashboard payment confirmation failed:', err)
-        cleanSessionParams()
+        // Keep session_id in the URL so refreshing the page retries the confirmation
+        triggerToast('⚠️ We could not confirm your payment yet. Please refresh this page to try again.')
       })
   }, [searchParams, activeView])
 
@@ -1448,7 +1456,7 @@ export default function StudentDashboard({ onLogout }) {
           />
         ) : activeView === 'course-details' ? (
           <CourseDetailsView
-            course={selectedCourse || studentData.featuredCourse}
+            course={selectedCourse || (detailsCourseId ? { id: detailsCourseId } : studentData.featuredCourse)}
             onBack={() => navigateTo('courses', 'courses')}
             onSelectLesson={handleSelectLessonFromCourse}
             onContinueLearning={(c) => handleStartCourse(c, 'continue')}
@@ -1494,6 +1502,7 @@ export default function StudentDashboard({ onLogout }) {
           />
         ) : activeView === 'courses' ? (
           <MyCoursesView
+            key={myCoursesVersion}
             onBack={() => navigateTo('home', 'home')}
             onSelectCourse={handleOpenCourseDetails}
             initialSearch=""
