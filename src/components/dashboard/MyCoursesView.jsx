@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { courseService } from '../../services/courseService'
 import { authService } from '../../services/authService'
 
@@ -168,15 +168,36 @@ function resolveCourseImageUrl(item, nestedCourse = {}) {
   return null
 }
 
+/** One record per course: an active enrollment wins over older expired ones (renewed courses) */
+function uniqueCourses(list) {
+  const byId = new Map()
+  for (const course of list) {
+    const key = String(course.id)
+    const existing = byId.get(key)
+    if (!existing || (existing.isExpired && !course.isExpired)) byId.set(key, course)
+  }
+  return [...byId.values()]
+}
+
 export default function MyCoursesView({ onBack, onSelectCourse, initialSearch = '' }) {
-  const [courses, setCourses] = useState([])
+  const [courses, setCourses] = useState([]) // courses of the selected filter only
+  const [counts, setCounts] = useState({ all: 0, active: 0, expired: 0 })
+  const [nextExpiryAt, setNextExpiryAt] = useState(null)
   const [isLoading, setIsLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState(null)
   const [authError, setAuthError] = useState(null) // 'AUTH_MISSING' | 'AUTH_EXPIRED' | null
   const [searchQuery, setSearchQuery] = useState(initialSearch)
   const [selectedFilter, setSelectedFilter] = useState('all')
 
+  // Identifies the newest request, so responses to earlier ones are ignored
+  const latestRequestRef = useRef(0)
+
   const fetchMyCourses = useCallback(async () => {
+    const requestId = ++latestRequestRef.current
+    const isStale = () => requestId !== latestRequestRef.current
+
+    setCourses([])
+    setNextExpiryAt(null)
     setIsLoading(true)
     setErrorMessage(null)
     setAuthError(null)
@@ -189,7 +210,8 @@ export default function MyCoursesView({ onBack, onSelectCourse, initialSearch = 
     }
 
     try {
-      const response = await courseService.getMyLearningCourses(token)
+      const response = await courseService.getMyLearningCourses(token, { forceRefresh: true })
+      if (isStale()) return
 
       // Normalize backend response:
       // Endpoint returns: { success: true, message: "...", data: { active_courses: [], expired_courses: [] } }
@@ -202,25 +224,15 @@ export default function MyCoursesView({ onBack, onSelectCourse, initialSearch = 
           ? response.data.active_courses.map((c) => ({ ...c, _is_expired: false, _is_active_enrollment: true }))
           : []
 
-        // Set of active course IDs to avoid showing repurchased/renewed courses as expired
-        const activeIds = new Set(
-          active.map((c) => Number(c.course_id ?? c.course?.id ?? c.id)).filter(Boolean)
-        )
-
         const expired = Array.isArray(response.data.expired_courses)
-          ? response.data.expired_courses
-              .filter((c) => {
-                const cId = Number(c.course_id ?? c.course?.id ?? c.id)
-                return !activeIds.has(cId)
-              })
-              .map((c) => ({ ...c, _is_expired: true, _is_active_enrollment: false }))
+          ? response.data.expired_courses.map((c) => ({ ...c, _is_expired: true, _is_active_enrollment: false }))
           : []
 
         list = [...active, ...expired]
       }
 
       // Map raw API objects to standardized view models
-      const baseFormatted = list.map((item) => {
+      const allCourses = uniqueCourses(list.map((item) => {
         const nestedCourse = item.course && typeof item.course === 'object' ? item.course : {}
 
         const id = item.course_id ?? nestedCourse.id ?? item.id
@@ -292,8 +304,27 @@ export default function MyCoursesView({ onBack, onSelectCourse, initialSearch = 
           subject,
           lessons: lessonsCount ? `${lessonsCount} Lessons` : null,
           isExpired,
+          expiresAt: isExpired ? null : expiryCheck.expiryDate,
         }
+      }))
+
+      const activeCourses = allCourses.filter((c) => !c.isExpired)
+      const expiredCourses = allCourses.filter((c) => c.isExpired)
+      const baseFormatted =
+        selectedFilter === 'active' ? activeCourses
+          : selectedFilter === 'expired' ? expiredCourses
+            : allCourses
+
+      setCounts({
+        all: allCourses.length,
+        active: activeCourses.length,
+        expired: expiredCourses.length,
       })
+
+      const expiryTimes = activeCourses
+        .map((c) => Date.parse(String(c.expiresAt || '').trim().replace(' ', 'T')))
+        .filter((time) => !isNaN(time))
+      setNextExpiryAt(expiryTimes.length > 0 ? Math.min(...expiryTimes) : null)
 
       // Immediately display available courses
       setCourses(baseFormatted)
@@ -324,9 +355,10 @@ export default function MyCoursesView({ onBack, onSelectCourse, initialSearch = 
           return c
         })
       ).then((enriched) => {
-        setCourses(enriched)
+        if (!isStale()) setCourses(enriched)
       })
     } catch (err) {
+      if (isStale()) return
       if (err.code === 'AUTH_EXPIRED') {
         setAuthError('AUTH_EXPIRED')
       } else if (err.code === 'AUTH_MISSING') {
@@ -335,36 +367,43 @@ export default function MyCoursesView({ onBack, onSelectCourse, initialSearch = 
         setErrorMessage(err.message || 'Unable to fetch enrolled courses.')
       }
     } finally {
-      setIsLoading(false)
+      if (!isStale()) setIsLoading(false)
     }
-  }, [])
+  }, [selectedFilter])
 
+  // Request current data from the backend on open and on every filter switch
   useEffect(() => {
     fetchMyCourses()
+    return () => {
+      latestRequestRef.current++
+    }
   }, [fetchMyCourses])
+
+  // Refresh when the next active course reaches its expiry date while the page is open
+  useEffect(() => {
+    if (nextExpiryAt === null) return undefined
+    const delay = nextExpiryAt - Date.now() + 1000
+    if (delay > 2 ** 31 - 1) return undefined // longer than setTimeout supports
+    const timer = setTimeout(fetchMyCourses, Math.max(delay, 1000))
+    return () => clearTimeout(timer)
+  }, [nextExpiryAt, fetchMyCourses])
 
   const handleReLogin = () => {
     authService.logout()
     window.location.hash = '#login'
   }
 
-  // Filter according to search query and category
+  // `courses` already holds only the selected filter's courses; apply the search query
   const filteredCourses = courses.filter((course) => {
     const courseTitle = course.title || ''
     const courseGrade = course.grade || ''
     const courseSubject = course.subject || ''
-    const matchesSearch =
+    return (
       !searchQuery.trim() ||
       courseTitle.toLowerCase().includes(searchQuery.toLowerCase()) ||
       courseGrade.toLowerCase().includes(searchQuery.toLowerCase()) ||
       courseSubject.toLowerCase().includes(searchQuery.toLowerCase())
-
-    if (!matchesSearch) return false
-
-    if (selectedFilter === 'all') return true
-    if (selectedFilter === 'active') return !course.isExpired
-    if (selectedFilter === 'expired') return Boolean(course.isExpired)
-    return true
+    )
   })
 
   return (
@@ -489,6 +528,31 @@ export default function MyCoursesView({ onBack, onSelectCourse, initialSearch = 
         </div>
       )}
 
+      {/* Filter Tabs if multiple courses */}
+      {!authError && !errorMessage && counts.all > 0 && (
+        <div className="d-flex flex-wrap gap-2 mb-4 align-items-center">
+          <span className="small fw-bold text-secondary me-2">Filter:</span>
+          {[
+            { key: 'all', label: `All (${counts.all})` },
+            { key: 'active', label: `Active (${counts.active})` },
+            { key: 'expired', label: `Expired (${counts.expired})` },
+          ].map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              className={`btn btn-sm rounded-pill px-3 ${
+                selectedFilter === tab.key
+                  ? 'btn-primary fw-semibold'
+                  : 'btn-outline-secondary bg-white'
+              }`}
+              onClick={() => setSelectedFilter(tab.key)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* 4. Loading State */}
       {isLoading && !authError && !errorMessage && (
         <div className="text-center py-5">
@@ -507,33 +571,8 @@ export default function MyCoursesView({ onBack, onSelectCourse, initialSearch = 
       {/* 5. Loaded State */}
       {!isLoading && !authError && !errorMessage && (
         <>
-          {/* Filter Tabs if multiple courses */}
-          {courses.length > 0 && (
-            <div className="d-flex flex-wrap gap-2 mb-4 align-items-center">
-              <span className="small fw-bold text-secondary me-2">Filter:</span>
-              {[
-                { key: 'all', label: `All (${courses.length})` },
-                { key: 'active', label: `Active (${courses.filter((c) => !c.isExpired).length})` },
-                { key: 'expired', label: `Expired (${courses.filter((c) => c.isExpired).length})` },
-              ].map((tab) => (
-                <button
-                  key={tab.key}
-                  type="button"
-                  className={`btn btn-sm rounded-pill px-3 ${
-                    selectedFilter === tab.key
-                      ? 'btn-primary fw-semibold'
-                      : 'btn-outline-secondary bg-white'
-                  }`}
-                  onClick={() => setSelectedFilter(tab.key)}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-          )}
-
           {/* Empty Courses State */}
-          {courses.length === 0 ? (
+          {counts.all === 0 ? (
             <div className="card border-0 rounded-4 shadow-sm p-5 text-center bg-white my-3">
               <div className="display-4 mb-3">🎓</div>
               <h4 className="fw-bold text-dark mb-2">No Enrolled Courses Found</h4>
@@ -561,20 +600,26 @@ export default function MyCoursesView({ onBack, onSelectCourse, initialSearch = 
               </div>
             </div>
           ) : filteredCourses.length === 0 ? (
-            /* Search filter yielded no results */
+            /* Selected filter or search yielded no results */
             <div className="card border-0 rounded-4 shadow-sm p-5 text-center bg-white my-3">
               <div className="display-5 mb-2">🔍</div>
-              <h5 className="fw-bold">No enrolled courses match "{searchQuery}"</h5>
-              <p className="text-muted small mb-3">Try searching for a different term or clear the search query.</p>
-              <div>
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm rounded-pill px-4"
-                  onClick={() => setSearchQuery('')}
-                >
-                  Clear Search
-                </button>
-              </div>
+              {searchQuery.trim() ? (
+                <>
+                  <h5 className="fw-bold">No enrolled courses match "{searchQuery}"</h5>
+                  <p className="text-muted small mb-3">Try searching for a different term or clear the search query.</p>
+                  <div>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm rounded-pill px-4"
+                      onClick={() => setSearchQuery('')}
+                    >
+                      Clear Search
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <h5 className="fw-bold mb-0">No {selectedFilter} courses</h5>
+              )}
             </div>
           ) : (
             /* Course Cards Grid */

@@ -121,6 +121,8 @@ export const courseService = {
    * triggering the backend rate-limit (429 "Too Many Attempts") during
    * repeated navigation events.
    * @param {string} token - Bearer auth token
+   * @param {Object} [options]
+   * @param {boolean} [options.forceRefresh=false] - Skip the cache and request current data
    * @returns {Promise<Object>} API response with active_courses and expired_courses
    */
   /**
@@ -132,18 +134,22 @@ export const courseService = {
     _clearAllCaches()
   },
 
-  async getMyLearningCourses(token) {
+  async getMyLearningCourses(token, { forceRefresh = false } = {}) {
     if (!token) {
       const err = new Error('Authentication token is missing. Please log in.')
       err.code = 'AUTH_MISSING'
       throw err
     }
 
+    // Dropping the entry also stops an older in-flight response from being cached over this one
+    if (forceRefresh) _cache.delete(`my-learning:${token}`)
+
     // Use unified cache with deduplication (keyed by token hash so different users get different data)
     return _cachedFetch(`my-learning:${token}`, async () => {
       // Also keep legacy _myLearningCache in sync for backwards-compat
       const response = await fetch(`${API_BASE_URL}/my-learning`, {
         method: 'GET',
+        cache: 'no-store',
         headers: {
           'Authorization': `Bearer ${token}`,
           'Accept': 'application/json',
